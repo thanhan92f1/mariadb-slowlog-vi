@@ -10,7 +10,7 @@ use mariadb_slowlog_vi::timefmt::{parse_datetime, parse_offset};
 
 /// Summarise MariaDB/MySQL slow query logs by query fingerprint.
 #[derive(Debug, Parser)]
-#[command(name = "mariadb-slowlog-vi", version)]
+#[command(name = "mariadb-slowlog-vi", version, args_override_self = true)]
 struct Cli {
     /// Slow log files, plain or gzip. `-` reads standard input.
     #[arg(default_value = "-")]
