@@ -71,18 +71,15 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --locked
       - name: Produce a slow log on the server and summarise it
-        env:
-          MYSQL_PWD: ci-root-pw
         run: |
-          sudo apt-get update && sudo apt-get install -y mariadb-client
-          db() { mariadb -h 127.0.0.1 -u root "$@"; }
+          container=$(docker ps --filter "ancestor=mariadb:${{ matrix.mariadb }}" --format '{{.ID}}')
+          db() { docker exec -i -e MYSQL_PWD=ci-root-pw "$container" mariadb -u root "$@"; }
           db -e "SET GLOBAL log_output='FILE'; SET GLOBAL slow_query_log_file='/tmp/slow.log';
                  SET GLOBAL long_query_time=0; SET GLOBAL log_slow_verbosity='query_plan,explain';
                  SET GLOBAL slow_query_log=1;"
           db -e "CREATE DATABASE shop; CREATE TABLE shop.orders (id INT PRIMARY KEY AUTO_INCREMENT, email VARCHAR(100));
-                 INSERT INTO shop.orders (email) SELECT CONCAT('kh', seq, '@example.vn') FROM seq_1_to_5000;"
+                 INSERT INTO shop.orders (email) SELECT CONCAT('kh', seq, '@example.vn') FROM shop.seq_1_to_5000;"
           for i in 1 2 3; do db shop -e "SELECT * FROM orders WHERE email = 'kh$i@example.vn'"; done
-          container=$(docker ps --filter "ancestor=mariadb:${{ matrix.mariadb }}" --format '{{.ID}}')
           docker cp "$container:/tmp/slow.log" slow.log
           ./target/debug/mariadb-slowlog-vi slow.log --db shop --limit 3
           ./target/debug/mariadb-slowlog-vi slow.log --format json --limit 0 > report.json
