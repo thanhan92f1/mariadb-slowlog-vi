@@ -1,0 +1,19 @@
+/usr/sbin/mysqld, Version: 8.0.40 (MySQL Community Server - GPL). started with:
+Tcp port: 3306  Unix socket: /var/run/mysqld/mysqld.sock
+Time                 Id Command    Argument
+# Time: 2026-12-28T03:20:01.123456Z
+# User@Host: app[app] @ localhost []  Id:    21
+# Query_time: 0.734512  Lock_time: 0.000004 Rows_sent: 3  Rows_examined: 98000
+use shop;
+SET timestamp=1798428001;
+SELECT id FROM orders WHERE created_at >= '2026-12-01' AND status = 'paid';
+# Time: 2026-12-28T03:25:09.000210Z
+# User@Host: app[app] @ localhost []  Id:    21
+# Query_time: 0.512000  Lock_time: 0.000003 Rows_sent: 1  Rows_examined: 98000
+SET timestamp=1798428309;
+SELECT id FROM orders WHERE created_at >= '2026-12-15' AND status = 'refunded';
+# User@Host: admin[admin] @  [192.0.2.10]  Id:    22
+# Query_time: 1.020000  Lock_time: 0.000010 Rows_sent: 0  Rows_examined: 0
+use kho;
+SET timestamp=1798428309;
+ALTER TABLE inventory ADD INDEX idx_sku (sku);

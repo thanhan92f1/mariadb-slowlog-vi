@@ -1,0 +1,117 @@
+/usr/sbin/mariadbd, Version: 11.4.4-MariaDB-log (MariaDB Server). started with:
+Tcp port: 3306  Unix socket: /run/mysqld/mysqld.sock
+Time                 Id Command    Argument
+# Time: 261228 10:15:30
+# User@Host: app[app] @ localhost [127.0.0.1]
+# Thread_id: 12  Schema: shop  QC_hit: No
+# Query_time: 1.250000  Lock_time: 0.000120  Rows_sent: 1  Rows_examined: 250000
+# Rows_affected: 0  Bytes_sent: 116
+# Full_scan: Yes  Full_join: No  Tmp_table: No  Tmp_table_on_disk: No
+# Filesort: No  Filesort_on_disk: No  Merge_passes: 0  Priority_queue: No
+#
+# explain: id	select_type	table	type	possible_keys	key	key_len	ref	rows	r_rows	filtered	r_filtered	Extra
+# explain: 1	SIMPLE	orders	ALL	NULL	NULL	NULL	NULL	249500	250000.00	100.00	0.00	Using where
+#
+use shop;
+SET timestamp=1798427730;
+SELECT * FROM orders WHERE customer_email = 'an@example.vn';
+# Time: 261228 10:16:02
+# User@Host: app[app] @ localhost [127.0.0.1]
+# Thread_id: 12  Schema: shop  QC_hit: No
+# Query_time: 0.950000  Lock_time: 0.000090  Rows_sent: 1  Rows_examined: 250000
+# Rows_affected: 0  Bytes_sent: 116
+# Full_scan: Yes  Full_join: No  Tmp_table: No  Tmp_table_on_disk: No
+# Filesort: No  Filesort_on_disk: No  Merge_passes: 0  Priority_queue: No
+SET timestamp=1798427762;
+SELECT * FROM orders WHERE customer_email = 'binh.tran@example.vn';
+# Time: 261228 10:20:45
+# User@Host: app[app] @ app-01 [192.0.2.21]
+# Thread_id: 15  Schema: shop  QC_hit: No
+# Query_time: 2.100000  Lock_time: 0.000150  Rows_sent: 0  Rows_examined: 250000
+# Rows_affected: 0  Bytes_sent: 52
+# Full_scan: Yes  Full_join: No  Tmp_table: No  Tmp_table_on_disk: No
+# Filesort: No  Filesort_on_disk: No  Merge_passes: 0  Priority_queue: No
+#
+# explain: id	select_type	table	type	possible_keys	key	key_len	ref	rows	r_rows	filtered	r_filtered	Extra
+# explain: 1	SIMPLE	orders	ALL	NULL	NULL	NULL	NULL	249500	250000.00	100.00	0.00	Using where
+#
+SET timestamp=1798428045;
+SELECT * FROM orders WHERE customer_email = 'khong-ton-tai@example.vn';
+# Time: 261228 10:21:10
+# User@Host: web[web] @ localhost [127.0.0.1]
+# Thread_id: 18  Schema: shop  QC_hit: No
+# Query_time: 0.620000  Lock_time: 0.000080  Rows_sent: 20  Rows_examined: 5400
+# Rows_affected: 0  Bytes_sent: 1332
+# Full_scan: No  Full_join: No  Tmp_table: No  Tmp_table_on_disk: No
+# Filesort: Yes  Filesort_on_disk: No  Merge_passes: 0  Priority_queue: No
+#
+# explain: id	select_type	table	type	possible_keys	key	key_len	ref	rows	r_rows	filtered	r_filtered	Extra
+# explain: 1	SIMPLE	products	range	idx_category	idx_category	4	NULL	5380	5400.00	100.00	100.00	Using index condition; Using filesort
+#
+SET timestamp=1798428070;
+SELECT id, name FROM products
+WHERE category_id IN (3, 7, 12)
+ORDER BY created_at DESC LIMIT 20;
+# Time: 261228 10:22:00
+# User@Host: web[web] @ localhost [127.0.0.1]
+# Thread_id: 18  Schema: shop  QC_hit: No
+# Query_time: 0.480000  Lock_time: 0.000070  Rows_sent: 20  Rows_examined: 3100
+# Rows_affected: 0  Bytes_sent: 1332
+# Full_scan: No  Full_join: No  Tmp_table: No  Tmp_table_on_disk: No
+# Filesort: Yes  Filesort_on_disk: No  Merge_passes: 0  Priority_queue: No
+SET timestamp=1798428120;
+SELECT id, name FROM products WHERE category_id IN (5) ORDER BY created_at DESC LIMIT 50;
+# Time: 261228 10:30:00
+# User@Host: worker[worker] @ localhost [127.0.0.1]
+# Thread_id: 31  Schema: kho  QC_hit: No
+# Query_time: 0.310000  Lock_time: 0.250000  Rows_sent: 0  Rows_examined: 1
+# Rows_affected: 1  Bytes_sent: 52
+# Full_scan: No  Full_join: No  Tmp_table: No  Tmp_table_on_disk: No
+# Filesort: No  Filesort_on_disk: No  Merge_passes: 0  Priority_queue: No
+use kho;
+SET timestamp=1798428600;
+UPDATE inventory SET qty = qty - 1 WHERE sku = 'SP-001';
+# Time: 261228 10:31:15
+# User@Host: app[app] @ localhost [127.0.0.1]
+# Thread_id: 12  Schema: shop  QC_hit: No
+# Query_time: 0.210000  Lock_time: 0.000040  Rows_sent: 0  Rows_examined: 0
+# Rows_affected: 2  Bytes_sent: 52
+# Full_scan: No  Full_join: No  Tmp_table: No  Tmp_table_on_disk: No
+# Filesort: No  Filesort_on_disk: No  Merge_passes: 0  Priority_queue: No
+use shop;
+SET timestamp=1798428675;
+INSERT INTO audit_log (user_id, action, created_at)
+VALUES (7, 'login', NOW()), (8, 'logout', NOW());
+# Time: 261228 11:05:00
+# User@Host: report[report] @ bi-01 [192.0.2.40]
+# Thread_id: 40  Schema: shop  QC_hit: No
+# Query_time: 3.400000  Lock_time: 0.000210  Rows_sent: 18000  Rows_examined: 250000
+# Rows_affected: 0  Bytes_sent: 1152052
+# Full_scan: Yes  Full_join: No  Tmp_table: Yes  Tmp_table_on_disk: Yes
+# Filesort: Yes  Filesort_on_disk: Yes  Merge_passes: 0  Priority_queue: No
+#
+# explain: id	select_type	table	type	possible_keys	key	key_len	ref	rows	r_rows	filtered	r_filtered	Extra
+# explain: 1	SIMPLE	orders	ALL	NULL	NULL	NULL	NULL	249500	250000.00	100.00	100.00	Using temporary; Using filesort
+#
+SET timestamp=1798430700;
+SELECT customer_id, SUM(total) AS doanh_thu FROM orders GROUP BY customer_id;
+# User@Host: web[web] @ localhost [127.0.0.1]
+# Thread_id: 19  Schema: shop  QC_hit: Yes
+# Query_time: 0.000050  Lock_time: 0.000000  Rows_sent: 1  Rows_examined: 0
+# Rows_affected: 0  Bytes_sent: 116
+# Full_scan: No  Full_join: No  Tmp_table: No  Tmp_table_on_disk: No
+# Filesort: No  Filesort_on_disk: No  Merge_passes: 0  Priority_queue: No
+SET timestamp=1798430700;
+SELECT /* dashboard */ COUNT(*) FROM `orders` WHERE status = "pending";
+/usr/sbin/mariadbd, Version: 11.4.4-MariaDB-log (MariaDB Server). started with:
+Tcp port: 3306  Unix socket: /run/mysqld/mysqld.sock
+Time                 Id Command    Argument
+# Time: 261228 11:40:00
+# User@Host: root[root] @ localhost []
+# Thread_id: 3  Schema:   QC_hit: No
+# Query_time: 2.000123  Lock_time: 0.000000  Rows_sent: 1  Rows_examined: 0
+# Rows_affected: 0  Bytes_sent: 116
+# Full_scan: No  Full_join: No  Tmp_table: No  Tmp_table_on_disk: No
+# Filesort: No  Filesort_on_disk: No  Merge_passes: 0  Priority_queue: No
+SET timestamp=1798432800;
+SELECT SLEEP(2);

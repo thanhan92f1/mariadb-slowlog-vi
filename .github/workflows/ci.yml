@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  fmt:
+    name: rustfmt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --all --check
+
+  clippy:
+    name: clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy --all-targets --locked -- -D warnings
+
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --all-targets --locked
+      - run: cargo test --doc --locked
+
+  real-log:
+    name: real slow log (mariadb ${{ matrix.mariadb }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mariadb: ["10.11", "11.4"]
+    services:
+      mariadb:
+        image: mariadb:${{ matrix.mariadb }}
+        env:
+          # Throwaway password for the disposable CI container only.
+          MARIADB_ROOT_PASSWORD: ci-root-pw
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --locked
+      - name: Produce a slow log on the server and summarise it
+        env:
+          MYSQL_PWD: ci-root-pw
+        run: |
+          sudo apt-get update && sudo apt-get install -y mariadb-client
+          db() { mariadb -h 127.0.0.1 -u root "$@"; }
+          db -e "SET GLOBAL log_output='FILE'; SET GLOBAL slow_query_log_file='/tmp/slow.log';
+                 SET GLOBAL long_query_time=0; SET GLOBAL log_slow_verbosity='query_plan,explain';
+                 SET GLOBAL slow_query_log=1;"
+          db -e "CREATE DATABASE shop; CREATE TABLE shop.orders (id INT PRIMARY KEY AUTO_INCREMENT, email VARCHAR(100));
+                 INSERT INTO shop.orders (email) SELECT CONCAT('kh', seq, '@example.vn') FROM seq_1_to_5000;"
+          for i in 1 2 3; do db shop -e "SELECT * FROM orders WHERE email = 'kh$i@example.vn'"; done
+          container=$(docker ps --filter "ancestor=mariadb:${{ matrix.mariadb }}" --format '{{.ID}}')
+          docker cp "$container:/tmp/slow.log" slow.log
+          ./target/debug/mariadb-slowlog-vi slow.log --db shop --limit 3
+          ./target/debug/mariadb-slowlog-vi slow.log --format json --limit 0 > report.json
+          python3 - <<'PY'
+          import json
+          report = json.load(open("report.json"))
+          fps = {q["fingerprint"]: q for q in report["queries"]}
+          q = fps["select * from orders where email = ?"]
+          assert q["count"] == 3, q
+          assert q["databases"] == ["shop"], q
+          assert q["rows_examined"] >= 15000, q
+          assert q["explain"], "log_slow_verbosity=explain lines parsed"
+          print("ok:", q["id"], q["count"], q["rows_examined"])
+          PY
+
+  gitleaks:
+    name: gitleaks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: |
+          curl -sSfL -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks
+      - run: ./gitleaks git --no-banner --redact -v .
+
+  policy:
+    name: forbidden strings
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check
+        run: |
+          if git grep -nIiE 'REDACTED' -- ':!.github/workflows/ci.yml'; then
+            echo "forbidden string found" >&2
+            exit 1
+          fi
